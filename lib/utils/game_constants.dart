@@ -7,14 +7,18 @@ class GameConstants {
   static const double gameWidth = 800;
   static const double gameHeight = 600;
   
+  // World dimensions (larger than screen for scrolling)
+  static const double worldWidth = 2400; // 3x screen width for more battlefield space
+  static const double worldHeight = 600;
+  
   // Base properties
   static const double baseWidth = 80;
   static const double baseHeight = 120;
   static const double baseMaxHealth = 1000;
   
-  // Base positions
-  static const double playerBaseX = 50;
-  static const double enemyBaseX = gameWidth - 50 - baseWidth;
+  // Base positions (spread across the larger world)
+  static const double playerBaseX = 100;
+  static const double enemyBaseX = worldWidth - 100 - baseWidth;
   static const double baseY = gameHeight - baseHeight - 50;
   
   // Tower positions (relative to base)

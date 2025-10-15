@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
+import 'package:flame/events.dart';
 import 'package:flutter/material.dart';
 import '../models/game_enums.dart';
 import '../models/unit_config.dart';
@@ -13,7 +14,7 @@ import '../components/projectiles/projectile.dart';
 import '../components/projectiles/special_attack.dart';
 import 'game_state.dart';
 
-class AgeOfWarGame extends FlameGame {
+class AgeOfWarGame extends FlameGame with PanDetector {
   final GameState gameState;
 
   late GameBase playerBase;
@@ -26,6 +27,10 @@ class AgeOfWarGame extends FlameGame {
 
   double aiTimer = 0;
   final Random random = Random();
+  
+  // Camera panning
+  Vector2? _dragStart;
+  Vector2? _cameraStartPosition;
 
   AgeOfWarGame({required this.gameState});
 
@@ -39,6 +44,9 @@ class AgeOfWarGame extends FlameGame {
       GameConstants.gameHeight,
     );
     camera.viewfinder.anchor = Anchor.topLeft;
+    
+    // Start camera focused on player base
+    camera.viewfinder.position = Vector2(0, 0);
 
     // Create bases
     playerBase = GameBase(
@@ -53,6 +61,44 @@ class AgeOfWarGame extends FlameGame {
 
     await world.add(playerBase);
     await world.add(enemyBase);
+  }
+  
+  // Pan gesture handlers for camera movement
+  @override
+  void onPanStart(DragStartInfo info) {
+    _dragStart = info.eventPosition.global;
+    _cameraStartPosition = camera.viewfinder.position.clone();
+  }
+  
+  @override
+  void onPanUpdate(DragUpdateInfo info) {
+    if (_dragStart == null || _cameraStartPosition == null) return;
+    
+    final delta = info.eventPosition.global - _dragStart!;
+    
+    // Move camera in opposite direction of drag (natural scrolling)
+    final newPosition = _cameraStartPosition! - delta;
+    
+    // Clamp camera position to world bounds
+    final minX = 0.0;
+    final maxX = GameConstants.worldWidth - GameConstants.gameWidth;
+    
+    camera.viewfinder.position = Vector2(
+      newPosition.x.clamp(minX, maxX),
+      0, // Keep Y fixed
+    );
+  }
+  
+  @override
+  void onPanEnd(DragEndInfo info) {
+    _dragStart = null;
+    _cameraStartPosition = null;
+  }
+  
+  @override
+  void onPanCancel() {
+    _dragStart = null;
+    _cameraStartPosition = null;
   }
 
   @override
@@ -209,26 +255,42 @@ class AgeOfWarGame extends FlameGame {
   PositionComponent? _findTarget(GameUnit unit) {
     final enemyTeam = unit.team == Team.player ? Team.enemy : Team.player;
 
-    // Find closest enemy unit
-    GameUnit? closestUnit;
+    PositionComponent? closestTarget;
     double closestDistance = double.infinity;
 
+    // Find closest enemy unit
     for (final enemy in units) {
       if (enemy.team == enemyTeam && !enemy.isDead()) {
         final distance = (enemy.position - unit.position).length;
         if (distance < closestDistance) {
           closestDistance = distance;
-          closestUnit = enemy;
+          closestTarget = enemy;
         }
       }
     }
 
-    // If no units, target enemy base
-    if (closestUnit == null) {
-      return enemyTeam == Team.player ? playerBase : enemyBase;
+    // Find closest enemy tower
+    for (final tower in towers) {
+      if (tower.team == enemyTeam && !tower.isDestroyed()) {
+        final distance = (tower.position - unit.position).length;
+        if (distance < closestDistance) {
+          closestDistance = distance;
+          closestTarget = tower;
+        }
+      }
     }
 
-    return closestUnit;
+    // Find closest enemy base
+    final enemyBase = enemyTeam == Team.player ? playerBase : this.enemyBase;
+    if (!enemyBase.isDestroyed()) {
+      final distance = (enemyBase.position - unit.position).length;
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        closestTarget = enemyBase;
+      }
+    }
+
+    return closestTarget;
   }
 
   PositionComponent? _findTargetForTower(GameTower tower) {
@@ -257,6 +319,9 @@ class AgeOfWarGame extends FlameGame {
       return target.isDead();
     }
     if (target is GameBase) {
+      return target.isDestroyed();
+    }
+    if (target is GameTower) {
       return target.isDestroyed();
     }
     return false;
@@ -295,12 +360,24 @@ class AgeOfWarGame extends FlameGame {
     // Find target at projectile position
     final enemyTeam = projectile.team == Team.player ? Team.enemy : Team.player;
 
+    // Check units
     for (final unit in units) {
       if (unit.team == enemyTeam && !unit.isDead()) {
         final distance = (unit.position - projectile.position).length;
         if (distance < 20) {
           _applyDamage(unit, projectile.damage);
-          break;
+          return;
+        }
+      }
+    }
+
+    // Check towers
+    for (final tower in towers) {
+      if (tower.team == enemyTeam && !tower.isDestroyed()) {
+        final distance = (tower.position - projectile.position).length;
+        if (distance < 30) {
+          _applyDamage(tower, projectile.damage);
+          return;
         }
       }
     }

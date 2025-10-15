@@ -143,27 +143,27 @@ class AgeOfWarGame extends FlameGame {
     // Update units
     for (final unit in List.from(units)) {
       if (unit.isDead()) continue;
-
-      // Find target
-      if (unit.target == null || _isInvalidTarget(unit.target!)) {
-        unit.target = _findTarget(unit);
-        unit.isAttacking = false;
-      }
-
-      if (unit.target != null) {
+      
+      // Find target - always refresh to find closest
+      unit.target = _findTarget(unit);
+      
+      if (unit.target != null && !_isInvalidTarget(unit.target!)) {
         final distance = (unit.target!.position - unit.position).length;
-
+        
         if (distance <= unit.config.attackRange) {
-          // Attack
+          // Within attack range - attack
           unit.isAttacking = true;
           if (unit.canAttack()) {
             _performAttack(unit, unit.target!);
             unit.attack();
           }
         } else {
-          // Move towards target
+          // Out of range - move towards target
           unit.isAttacking = false;
         }
+      } else {
+        // No valid target - keep moving forward
+        unit.isAttacking = false;
       }
     }
 

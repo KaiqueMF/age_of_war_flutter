@@ -34,15 +34,40 @@ class GameUnit extends PositionComponent {
       attackTimer -= dt;
     }
     
-    // Move if not attacking
-    if (!isAttacking && target == null) {
-      _move(dt);
+    // Move if not attacking or if target is out of range
+    if (!isAttacking) {
+      if (target != null) {
+        // Move towards target
+        _moveTowardsTarget(dt);
+      } else {
+        // Move forward in team direction
+        _move(dt);
+      }
     }
   }
   
   void _move(double dt) {
     final direction = team == Team.player ? 1 : -1;
     position.x += config.speed * direction * dt;
+  }
+  
+  void _moveTowardsTarget(double dt) {
+    if (target == null) {
+      _move(dt);
+      return;
+    }
+    
+    final targetPos = target!.position;
+    final distance = (targetPos - position).length;
+    
+    // If within attack range, stop moving
+    if (distance <= config.attackRange) {
+      return;
+    }
+    
+    // Move towards target
+    final direction = (targetPos - position).normalized();
+    position.x += direction.x * config.speed * dt;
   }
   
   @override

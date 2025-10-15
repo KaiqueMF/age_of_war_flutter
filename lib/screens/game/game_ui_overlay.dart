@@ -165,7 +165,7 @@ class _GameUIOverlayState extends State<GameUIOverlay> {
 
   Widget _buildBottomControls() {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.bottomCenter,
@@ -178,76 +178,75 @@ class _GameUIOverlayState extends State<GameUIOverlay> {
         ),
       ),
       child: SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Special attacks
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _buildSpecialAttackButton(
-                  icon: Icons.wb_cloudy,
-                  label: 'Raining Rocks',
-                  cost: GameConstants.rainingRocksCost,
-                  cooldown: widget.gameState.rainingRocksCooldown,
-                  canUse: widget.gameState.canUseRainingRocks(),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Special attacks
+              _buildSpecialAttackButton(
+                icon: Icons.wb_cloudy,
+                label: 'Rocks',
+                cost: GameConstants.rainingRocksCost,
+                cooldown: widget.gameState.rainingRocksCooldown,
+                canUse: widget.gameState.canUseRainingRocks(),
+                onPressed: () {
+                  widget.game.useSpecialAttack(SpecialAttackType.rainingRocks);
+                },
+              ),
+              const SizedBox(width: 4),
+              _buildSpecialAttackButton(
+                icon: Icons.rocket_launch,
+                label: 'Artillery',
+                cost: GameConstants.artilleryStrikeCost,
+                cooldown: widget.gameState.artilleryCooldown,
+                canUse: widget.gameState.canUseArtillery(),
+                onPressed: () {
+                  widget.game.useSpecialAttack(SpecialAttackType.artilleryStrike);
+                },
+              ),
+              const SizedBox(width: 8),
+              
+              // Tower toggle button
+              SizedBox(
+                height: 48,
+                width: 50,
+                child: ElevatedButton(
                   onPressed: () {
-                    widget.game
-                        .useSpecialAttack(SpecialAttackType.rainingRocks);
+                    setState(() {
+                      showTowerMenu = !showTowerMenu;
+                    });
                   },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.brown.shade700,
+                    padding: const EdgeInsets.all(4),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.castle, size: 14),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Tower',
+                        style: const TextStyle(fontSize: 7),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(width: 10),
-                _buildSpecialAttackButton(
-                  icon: Icons.rocket_launch,
-                  label: 'Artillery',
-                  cost: GameConstants.artilleryStrikeCost,
-                  cooldown: widget.gameState.artilleryCooldown,
-                  canUse: widget.gameState.canUseArtillery(),
-                  onPressed: () {
-                    widget.game
-                        .useSpecialAttack(SpecialAttackType.artilleryStrike);
-                  },
-                ),
+              ),
+              const SizedBox(width: 8),
+              
+              // Units
+              ..._buildUnitButtons(),
+              
+              // Towers (if menu is open)
+              if (showTowerMenu) ...[
+                const SizedBox(width: 8),
+                ..._buildTowerButtons(),
               ],
-            ),
-            const SizedBox(height: 10),
-
-            // Units
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: _buildUnitButtons(),
-              ),
-            ),
-            const SizedBox(height: 10),
-
-            // Tower button
-            ElevatedButton.icon(
-              onPressed: () {
-                setState(() {
-                  showTowerMenu = !showTowerMenu;
-                });
-              },
-              icon: const Icon(Icons.castle),
-              label: Text(showTowerMenu ? 'Hide Towers' : 'Build Tower'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.brown.shade700,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              ),
-            ),
-
-            // Tower menu
-            if (showTowerMenu) ...[
-              const SizedBox(height: 10),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: _buildTowerButtons(),
-                ),
-              ),
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -261,28 +260,35 @@ class _GameUIOverlayState extends State<GameUIOverlay> {
     required bool canUse,
     required VoidCallback onPressed,
   }) {
-    return Opacity(
-      opacity: canUse ? 1.0 : 0.5,
-      child: ElevatedButton(
-        onPressed: canUse ? onPressed : null,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.red.shade700,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 24),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: const TextStyle(fontSize: 10),
-            ),
-            Text(
-              cooldown > 0 ? '${cooldown.toInt()}s' : '\$$cost',
-              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
-            ),
-          ],
+    return SizedBox(
+      height: 48,
+      width: 55,
+      child: Opacity(
+        opacity: canUse ? 1.0 : 0.5,
+        child: ElevatedButton(
+          onPressed: canUse ? onPressed : null,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.red.shade700,
+            padding: const EdgeInsets.all(4),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 12),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: const TextStyle(fontSize: 7),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                cooldown > 0 ? '${cooldown.toInt()}s' : '\$$cost',
+                style: const TextStyle(fontSize: 7, fontWeight: FontWeight.bold),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -301,37 +307,44 @@ class _GameUIOverlayState extends State<GameUIOverlay> {
           widget.gameState.playerEra == Era.castleAge;
 
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Opacity(
-          opacity: canAfford && canSpawn ? 1.0 : 0.5,
-          child: ElevatedButton(
-            onPressed: canAfford && canSpawn
-                ? () => widget.game.spawnUnit(config.type, Team.player)
-                : null,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _getUnitColor(config),
-              padding: const EdgeInsets.all(12),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  config.name,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: SizedBox(
+          height: 48,
+          width: 50,
+          child: Opacity(
+            opacity: canAfford && canSpawn ? 1.0 : 0.5,
+            child: ElevatedButton(
+              onPressed: canAfford && canSpawn
+                  ? () => widget.game.spawnUnit(config.type, Team.player)
+                  : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _getUnitColor(config),
+                padding: const EdgeInsets.all(3),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    config.name,
+                    style: const TextStyle(
+                      fontSize: 7,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '\$${config.cost}',
-                  style: const TextStyle(fontSize: 10),
-                ),
-                Text(
-                  '❤️${config.health.toInt()}',
-                  style: const TextStyle(fontSize: 9),
-                ),
-              ],
+                  const SizedBox(height: 1),
+                  Text(
+                    '\$${config.cost}',
+                    style: const TextStyle(fontSize: 7),
+                  ),
+                  Text(
+                    '❤️${config.health.toInt()}',
+                    style: const TextStyle(fontSize: 6),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -356,35 +369,42 @@ class _GameUIOverlayState extends State<GameUIOverlay> {
           widget.game.towers.where((t) => t.team == Team.player).length;
 
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Opacity(
-          opacity: canAfford && canSpawn && playerTowers < 3 ? 1.0 : 0.5,
-          child: ElevatedButton(
-            onPressed: canAfford && canSpawn && playerTowers < 3
-                ? () => widget.game
-                    .spawnTower(config.type, Team.player, playerTowers)
-                : null,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _getTowerColor(config),
-              padding: const EdgeInsets.all(12),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.castle, size: 20),
-                const SizedBox(height: 4),
-                Text(
-                  config.name,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: SizedBox(
+          height: 48,
+          width: 50,
+          child: Opacity(
+            opacity: canAfford && canSpawn && playerTowers < 3 ? 1.0 : 0.5,
+            child: ElevatedButton(
+              onPressed: canAfford && canSpawn && playerTowers < 3
+                  ? () => widget.game
+                      .spawnTower(config.type, Team.player, playerTowers)
+                  : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _getTowerColor(config),
+                padding: const EdgeInsets.all(3),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.castle, size: 12),
+                  const SizedBox(height: 1),
+                  Text(
+                    config.name,
+                    style: const TextStyle(
+                      fontSize: 7,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-                Text(
-                  '\$${config.cost}',
-                  style: const TextStyle(fontSize: 9),
-                ),
-              ],
+                  Text(
+                    '\$${config.cost}',
+                    style: const TextStyle(fontSize: 6),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

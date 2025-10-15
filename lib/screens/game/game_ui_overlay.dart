@@ -10,7 +10,7 @@ class GameUIOverlay extends StatefulWidget {
   final GameState gameState;
   final AgeOfWarGame game;
   final VoidCallback onBack;
-  
+
   const GameUIOverlay({
     super.key,
     required this.gameState,
@@ -24,23 +24,23 @@ class GameUIOverlay extends StatefulWidget {
 
 class _GameUIOverlayState extends State<GameUIOverlay> {
   bool showTowerMenu = false;
-  
+
   @override
   void initState() {
     super.initState();
     widget.gameState.addListener(_onUpdate);
   }
-  
+
   @override
   void dispose() {
     widget.gameState.removeListener(_onUpdate);
     super.dispose();
   }
-  
+
   void _onUpdate() {
     setState(() {});
   }
-  
+
   @override
   Widget build(BuildContext context) {
     return Stack(
@@ -52,7 +52,7 @@ class _GameUIOverlayState extends State<GameUIOverlay> {
           right: 0,
           child: _buildTopBar(),
         ),
-        
+
         // Bottom controls
         Positioned(
           bottom: 0,
@@ -60,7 +60,7 @@ class _GameUIOverlayState extends State<GameUIOverlay> {
           right: 0,
           child: _buildBottomControls(),
         ),
-        
+
         // Back button
         Positioned(
           top: 10,
@@ -73,7 +73,7 @@ class _GameUIOverlayState extends State<GameUIOverlay> {
       ],
     );
   }
-  
+
   Widget _buildTopBar() {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -101,14 +101,15 @@ class _GameUIOverlayState extends State<GameUIOverlay> {
             _buildStatCard(
               icon: Icons.stars,
               label: 'XP',
-              value: '${widget.gameState.playerXP}/${GameConstants.xpToLevelUp}',
+              value:
+                  '${widget.gameState.playerXP}/${GameConstants.xpToLevelUp}',
               color: Colors.purple,
             ),
             _buildStatCard(
               icon: Icons.castle,
               label: 'Era',
-              value: widget.gameState.playerEra == Era.stoneAge 
-                  ? 'Stone' 
+              value: widget.gameState.playerEra == Era.stoneAge
+                  ? 'Stone'
                   : 'Castle',
               color: Colors.orange,
             ),
@@ -117,7 +118,7 @@ class _GameUIOverlayState extends State<GameUIOverlay> {
       ),
     );
   }
-  
+
   Widget _buildStatCard({
     required IconData icon,
     required String label,
@@ -161,7 +162,7 @@ class _GameUIOverlayState extends State<GameUIOverlay> {
       ),
     );
   }
-  
+
   Widget _buildBottomControls() {
     return Container(
       padding: const EdgeInsets.all(12),
@@ -191,7 +192,8 @@ class _GameUIOverlayState extends State<GameUIOverlay> {
                   cooldown: widget.gameState.rainingRocksCooldown,
                   canUse: widget.gameState.canUseRainingRocks(),
                   onPressed: () {
-                    widget.game.useSpecialAttack(SpecialAttackType.rainingRocks);
+                    widget.game
+                        .useSpecialAttack(SpecialAttackType.rainingRocks);
                   },
                 ),
                 const SizedBox(width: 10),
@@ -202,13 +204,14 @@ class _GameUIOverlayState extends State<GameUIOverlay> {
                   cooldown: widget.gameState.artilleryCooldown,
                   canUse: widget.gameState.canUseArtillery(),
                   onPressed: () {
-                    widget.game.useSpecialAttack(SpecialAttackType.artilleryStrike);
+                    widget.game
+                        .useSpecialAttack(SpecialAttackType.artilleryStrike);
                   },
                 ),
               ],
             ),
             const SizedBox(height: 10),
-            
+
             // Units
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -217,7 +220,7 @@ class _GameUIOverlayState extends State<GameUIOverlay> {
               ),
             ),
             const SizedBox(height: 10),
-            
+
             // Tower button
             ElevatedButton.icon(
               onPressed: () {
@@ -225,14 +228,15 @@ class _GameUIOverlayState extends State<GameUIOverlay> {
                   showTowerMenu = !showTowerMenu;
                 });
               },
-              icon: const Icon(Icons.tower),
+              icon: const Icon(Icons.castle),
               label: Text(showTowerMenu ? 'Hide Towers' : 'Build Tower'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.brown.shade700,
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               ),
             ),
-            
+
             // Tower menu
             if (showTowerMenu) ...[
               const SizedBox(height: 10),
@@ -248,7 +252,7 @@ class _GameUIOverlayState extends State<GameUIOverlay> {
       ),
     );
   }
-  
+
   Widget _buildSpecialAttackButton({
     required IconData icon,
     required String label,
@@ -283,19 +287,19 @@ class _GameUIOverlayState extends State<GameUIOverlay> {
       ),
     );
   }
-  
+
   List<Widget> _buildUnitButtons() {
     final units = UnitConfigs.configs.values
-        .where((config) => 
+        .where((config) =>
             config.era == Era.stoneAge ||
             (config.era == widget.gameState.playerEra))
         .toList();
-    
+
     return units.map((config) {
       final canAfford = widget.gameState.canAfford(config.cost, Team.player);
-      final canSpawn = config.era == Era.stoneAge || 
-                       widget.gameState.playerEra == Era.castleAge;
-      
+      final canSpawn = config.era == Era.stoneAge ||
+          widget.gameState.playerEra == Era.castleAge;
+
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Opacity(
@@ -334,31 +338,31 @@ class _GameUIOverlayState extends State<GameUIOverlay> {
       );
     }).toList();
   }
-  
+
   List<Widget> _buildTowerButtons() {
     final towers = TowerConfigs.configs.values
-        .where((config) => 
+        .where((config) =>
             config.era == Era.stoneAge ||
             (config.era == widget.gameState.playerEra))
         .toList();
-    
+
     return towers.map((config) {
       final canAfford = widget.gameState.canAfford(config.cost, Team.player);
-      final canSpawn = config.era == Era.stoneAge || 
-                       widget.gameState.playerEra == Era.castleAge;
-      
+      final canSpawn = config.era == Era.stoneAge ||
+          widget.gameState.playerEra == Era.castleAge;
+
       // Count player towers
-      final playerTowers = widget.game.towers
-          .where((t) => t.team == Team.player)
-          .length;
-      
+      final playerTowers =
+          widget.game.towers.where((t) => t.team == Team.player).length;
+
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Opacity(
           opacity: canAfford && canSpawn && playerTowers < 3 ? 1.0 : 0.5,
           child: ElevatedButton(
             onPressed: canAfford && canSpawn && playerTowers < 3
-                ? () => widget.game.spawnTower(config.type, Team.player, playerTowers)
+                ? () => widget.game
+                    .spawnTower(config.type, Team.player, playerTowers)
                 : null,
             style: ElevatedButton.styleFrom(
               backgroundColor: _getTowerColor(config),
@@ -367,7 +371,7 @@ class _GameUIOverlayState extends State<GameUIOverlay> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.tower, size: 20),
+                const Icon(Icons.castle, size: 20),
                 const SizedBox(height: 4),
                 Text(
                   config.name,
@@ -387,7 +391,7 @@ class _GameUIOverlayState extends State<GameUIOverlay> {
       );
     }).toList();
   }
-  
+
   Color _getUnitColor(UnitConfig config) {
     if (config.era == Era.stoneAge) {
       return Colors.brown.shade600;
@@ -395,7 +399,7 @@ class _GameUIOverlayState extends State<GameUIOverlay> {
       return Colors.blue.shade700;
     }
   }
-  
+
   Color _getTowerColor(TowerConfig config) {
     if (config.era == Era.stoneAge) {
       return Colors.brown.shade800;
